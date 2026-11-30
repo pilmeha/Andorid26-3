@@ -1,6 +1,8 @@
 package com.example.andorid26_3.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
@@ -48,7 +50,8 @@ fun AppNavHost(
                 )
                 // Сюда позже добавишь второй лист
             }
-        }
+        },
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         NavHost(
             navController = navController,
