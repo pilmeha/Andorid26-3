@@ -1,0 +1,74 @@
+package com.example.andorid26_3.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.andorid26_3.ui.details.DetailsScreen
+import com.example.andorid26_3.ui.details.DetailsViewModel
+import com.example.andorid26_3.ui.products.ProductsScreen
+import com.example.andorid26_3.ui.products.ProductsViewModel
+
+@Composable
+fun AppNavHost(
+    navController: NavHostController = rememberNavController()
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = currentDestination?.hierarchy?.any { it.hasRoute<ProductsRoute>() } == true,
+                    onClick = {
+                        navController.navigate(ProductsRoute) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    icon = { Icon(Icons.Default.ShoppingCart, contentDescription = null) },
+                    label = { Text("Товары") }
+                )
+                // Сюда позже добавишь второй лист
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = ProductsRoute,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable<ProductsRoute> {
+                val viewModel: ProductsViewModel = viewModel()
+                ProductsScreen(
+                    viewModel = viewModel,
+                    onProductClick = { id ->
+                        navController.navigate(ProductDetailsRoute(id))
+                    }
+                )
+            }
+            composable<ProductDetailsRoute> { entry ->
+                val route = entry.toRoute<ProductDetailsRoute>()
+                // ViewModel создастся с SavedStateHandle, содержащим productId
+                val viewModel: DetailsViewModel = viewModel()
+                DetailsScreen(viewModel = viewModel, productId = route.productId)
+            }
+        }
+    }
+}

@@ -57,4 +57,5 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.constraintlayout.compose)
+    implementation(libs.compose.material.icons)
 }
