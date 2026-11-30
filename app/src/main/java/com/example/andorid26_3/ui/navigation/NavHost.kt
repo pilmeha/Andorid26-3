@@ -69,9 +69,10 @@ fun AppNavHost(
             }
             composable<ProductDetailsRoute> { entry ->
                 val route = entry.toRoute<ProductDetailsRoute>()
-                // ViewModel создастся с SavedStateHandle, содержащим productId
-                val viewModel: DetailsViewModel = viewModel()
-                DetailsScreen(viewModel = viewModel, productId = route.productId)
+                val viewModel: DetailsViewModel = viewModel(
+                    factory = DetailsViewModel.factory(route.productId)
+                )
+                DetailsScreen(viewModel = viewModel)
             }
         }
     }

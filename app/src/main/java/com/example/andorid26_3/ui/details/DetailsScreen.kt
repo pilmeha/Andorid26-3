@@ -15,8 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(
-    viewModel: DetailsViewModel,
-    productId: Int // нужен только для отображения, если данные ещё грузятся
+    viewModel: DetailsViewModel
 ) {
     val product by viewModel.product.collectAsStateWithLifecycle()
 
