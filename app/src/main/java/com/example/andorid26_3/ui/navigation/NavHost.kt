@@ -20,6 +20,7 @@ import com.example.andorid26_3.ui.details.DetailsScreen
 import com.example.andorid26_3.ui.details.DetailsViewModel
 import com.example.andorid26_3.ui.products.ProductsScreen
 import com.example.andorid26_3.ui.products.ProductsViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 
 @Composable
 fun AppNavHost(
