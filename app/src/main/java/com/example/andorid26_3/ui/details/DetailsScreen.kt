@@ -1,123 +1,205 @@
 package com.example.andorid26_3.ui.details
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.andorid26_3.data.model.Product
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailsScreen(
-    viewModel: DetailsViewModel
-) {
-    val product by viewModel.product.collectAsStateWithLifecycle()
+fun DetailsScreen(viewModel: DetailsViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(product?.title ?: "Загрузка...") })
+            TopAppBar(title = { Text(uiState.product?.title ?: "Загрузка...") })
         }
     ) { padding ->
-        product?.let { prod ->
-            Column(
-                modifier = Modifier
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
-            ) {
-                // Пример ConstraintLayout для верхней части
-                ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
-                    val (titleRef, priceRef, ratingRef, dividerRef) = createRefs()
-
-                    Text(
-                        text = prod.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.constrainAs(titleRef) {
-                            top.linkTo(parent.top)
-                            start.linkTo(parent.start)
-                            end.linkTo(parent.end)
-                            width = Dimension.fillToConstraints
-                        }
-                    )
-
-                    Text(
-                        text = "$${prod.price}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.constrainAs(priceRef) {
-                            top.linkTo(titleRef.bottom, margin = 8.dp)
-                            start.linkTo(parent.start)
-                        }
-                    )
-
-                    Text(
-                        text = "★ ${prod.rating}",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.constrainAs(ratingRef) {
-                            baseline.linkTo(priceRef.baseline)
-                            start.linkTo(priceRef.end, margin = 16.dp)
-                        }
-                    )
-
-                    HorizontalDivider(
-                        modifier = Modifier.constrainAs(dividerRef) {
-                            top.linkTo(priceRef.bottom, margin = 12.dp)
-                            start.linkTo(parent.start)
-                            end.linkTo(parent.end)
-                        }
-                    )
+        when {
+            uiState.isLoading -> {
+                Box(
+                    Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+            }
+            uiState.errorMessage != null -> {
+                Column(
+                    Modifier.fillMaxSize().padding(padding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(uiState.errorMessage!!, modifier = Modifier.padding(16.dp))
+                    Button(onClick = viewModel::retry) { Text("Повторить") }
                 }
-
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = prod.description,
-                    style = MaterialTheme.typography.bodyLarge
+            }
+            uiState.product != null -> {
+                ProductDetailsContent(
+                    product = uiState.product!!,
+                    modifier = Modifier.padding(padding)
                 )
+            }
+        }
+    }
+}
 
-                if (prod.warrantyInformation != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "Гарантия: ${prod.warrantyInformation}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                if (prod.shippingInformation != null) {
-                    Text(
-                        text = "Доставка: ${prod.shippingInformation}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+@Composable
+private fun ProductDetailsContent(
+    product: Product,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
+            val (titleRef, brandRef, priceRef, ratingRef, stockRef, dividerRef) = createRefs()
 
-                if (prod.reviews.isNotEmpty()) {
-                    Spacer(Modifier.height(16.dp))
-                    Text("Отзывы", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    prod.reviews.forEach { review ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                        ) {
-                            Column(Modifier.padding(8.dp)) {
-                                Text(
-                                    text = "${review.reviewerName} — ${review.rating}★",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(review.comment, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
+            Text(
+                text = product.title,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.constrainAs(titleRef) {
+                    top.linkTo(parent.top)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    width = Dimension.fillToConstraints
+                }
+            )
+
+            if (!product.brand.isNullOrBlank()) {
+                Text(
+                    text = product.brand,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.constrainAs(brandRef) {
+                        top.linkTo(titleRef.bottom, margin = 4.dp)
+                        start.linkTo(parent.start)
+                    }
+                )
+            }
+
+            Text(
+                text = "$${product.price}",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.constrainAs(priceRef) {
+                    top.linkTo(brandRef.bottom, margin = 8.dp)
+                    start.linkTo(parent.start)
+                }
+            )
+
+            Text(
+                text = "★ ${product.rating}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.constrainAs(ratingRef) {
+                    baseline.linkTo(priceRef.baseline)
+                    start.linkTo(priceRef.end, margin = 16.dp)
+                }
+            )
+
+            if (!product.availabilityStatus.isNullOrBlank()) {
+                Text(
+                    text = product.availabilityStatus,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.constrainAs(stockRef) {
+                        baseline.linkTo(priceRef.baseline)
+                        end.linkTo(parent.end)
+                    }
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.constrainAs(dividerRef) {
+                    top.linkTo(priceRef.bottom, margin = 12.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                }
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            text = product.description,
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Text("Характеристики", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+
+        product.category?.let { InfoRow("Категория", it) }
+        product.warrantyInformation?.let { InfoRow("Гарантия", it) }
+        product.shippingInformation?.let { InfoRow("Доставка", it) }
+        product.returnPolicy?.let { InfoRow("Возврат", it) }
+        InfoRow("На складе", "${product.stock} шт.")
+
+        if (product.reviews.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text("Отзывы (${product.reviews.size})", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            product.reviews.forEach { review ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(
+                            text = "${review.reviewerName} — ${review.rating}★",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(review.comment, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
-        } ?: Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-            CircularProgressIndicator()
         }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
