@@ -1,5 +1,6 @@
 package com.example.andorid26_3.ui.details
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -92,92 +96,129 @@ fun DetailsScreen(
 }
 
 @Composable
-private fun ProductDetailsContent(
-    product: Product,
-    modifier: Modifier = Modifier
-) {
+private fun ProductDetailsContent(product: Product, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        // --- Главное изображение ---
-        AsyncImage(
-            model = product.thumbnail,
-            contentDescription = product.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(250.dp), // Задаем фиксированную высоту
-            contentScale = ContentScale.Crop // Обрезаем края, чтобы заполнить область
-        )
-
+        // --- Галерея изображений ---
+        if (product.images.isNotEmpty()) {
+            val pagerState = rememberPagerState(pageCount = { product.images.size })
+            Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    AsyncImage(
+                        model = product.images[page],
+                        contentDescription = "Изображение ${page + 1}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+            // Индикатор страниц
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                repeat(product.images.size) { index ->
+                    Box(
+                        Modifier
+                            .padding(horizontal = 4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (pagerState.currentPage == index) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                            )
+                            .size(8.dp)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
 
-        ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
-            val (titleRef, brandRef, priceRef, ratingRef, stockRef, dividerRef) = createRefs()
 
-            Text(
-                text = product.title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.constrainAs(titleRef) {
-                    top.linkTo(parent.top)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                    width = Dimension.fillToConstraints
-                }
-            )
-
-            if (!product.brand.isNullOrBlank()) {
-                Text(
-                    text = product.brand,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.constrainAs(brandRef) {
-                        top.linkTo(titleRef.bottom, margin = 4.dp)
-                        start.linkTo(parent.start)
-                    }
-                )
-            }
-
+        // ui/details/DetailsScreen.kt
+        // Замени ConstraintLayout на этот Row:
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = "$${product.price}",
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.constrainAs(priceRef) {
-                    top.linkTo(brandRef.bottom, margin = 8.dp)
-                    start.linkTo(parent.start)
-                }
+                color = MaterialTheme.colorScheme.primary
             )
-
+            Spacer(modifier = Modifier.weight(1f)) // Распирает элементы по краям
             Text(
                 text = "★ ${product.rating}",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.constrainAs(ratingRef) {
-                    baseline.linkTo(priceRef.baseline)
-                    start.linkTo(priceRef.end, margin = 16.dp)
-                }
-            )
-
-            if (!product.availabilityStatus.isNullOrBlank()) {
-                Text(
-                    text = product.availabilityStatus,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.constrainAs(stockRef) {
-                        baseline.linkTo(priceRef.baseline)
-                        end.linkTo(parent.end)
-                    }
-                )
-            }
-
-            HorizontalDivider(
-                modifier = Modifier.constrainAs(dividerRef) {
-                    top.linkTo(priceRef.bottom, margin = 12.dp)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
+                style = MaterialTheme.typography.titleMedium
             )
         }
+//        ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
+//            val (titleRef, brandRef, priceRef, ratingRef, stockRef, dividerRef) = createRefs()
+//
+//            Text(
+//                text = product.title,
+//                style = MaterialTheme.typography.headlineSmall,
+//                modifier = Modifier.constrainAs(titleRef) {
+//                    top.linkTo(parent.top)
+//                    start.linkTo(parent.start)
+//                    end.linkTo(parent.end)
+//                    width = Dimension.fillToConstraints
+//                }
+//            )
+//
+//            if (!product.brand.isNullOrBlank()) {
+//                Text(
+//                    text = product.brand,
+//                    style = MaterialTheme.typography.bodyMedium,
+//                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                    modifier = Modifier.constrainAs(brandRef) {
+//                        top.linkTo(titleRef.bottom, margin = 4.dp)
+//                        start.linkTo(parent.start)
+//                    }
+//                )
+//            }
+//
+//            Text(
+//                text = "$${product.price}",
+//                style = MaterialTheme.typography.titleLarge,
+//                color = MaterialTheme.colorScheme.primary,
+//                modifier = Modifier.constrainAs(priceRef) {
+//                    top.linkTo(brandRef.bottom, margin = 8.dp)
+//                    start.linkTo(parent.start)
+//                }
+//            )
+//
+//            Text(
+//                text = "★ ${product.rating}",
+//                style = MaterialTheme.typography.titleMedium,
+//                modifier = Modifier.constrainAs(ratingRef) {
+//                    baseline.linkTo(priceRef.baseline)
+//                    start.linkTo(priceRef.end, margin = 16.dp)
+//                }
+//            )
+//
+//            if (!product.availabilityStatus.isNullOrBlank()) {
+//                Text(
+//                    text = product.availabilityStatus,
+//                    style = MaterialTheme.typography.labelMedium,
+//                    modifier = Modifier.constrainAs(stockRef) {
+//                        baseline.linkTo(priceRef.baseline)
+//                        end.linkTo(parent.end)
+//                    }
+//                )
+//            }
+//
+//            HorizontalDivider(
+//                modifier = Modifier.constrainAs(dividerRef) {
+//                    top.linkTo(priceRef.bottom, margin = 12.dp)
+//                    start.linkTo(parent.start)
+//                    end.linkTo(parent.end)
+//                }
+//            )
+//        }
 
         Spacer(Modifier.height(16.dp))
 
