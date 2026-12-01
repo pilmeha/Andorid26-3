@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.andorid26_3.data.repository.FavoritesRepository
 import com.example.andorid26_3.data.repository.ProductRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,5 +51,10 @@ class DetailsViewModel(
         fun factory(productId: Int): ViewModelProvider.Factory = viewModelFactory {
             initializer { DetailsViewModel(productId = productId) }
         }
+    }
+
+    // ui/details/DetailsViewModel.kt — добавь метод
+    fun toggleLike() {
+        _uiState.value.product?.let { FavoritesRepository.toggle(it) }
     }
 }

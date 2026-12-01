@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,6 +47,7 @@ import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.andorid26_3.data.model.Product
 import coil3.compose.AsyncImage
+import com.example.andorid26_3.data.repository.FavoritesRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +56,7 @@ fun DetailsScreen(
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val favorites by FavoritesRepository.favorites.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -63,6 +68,20 @@ fun DetailsScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад"
                         )
+                    }
+                },
+                actions = {
+                    uiState.product?.let { product ->
+                        val isLiked = product.id in favorites
+                        IconButton(onClick = viewModel::toggleLike) {
+                            Icon(
+                                imageVector = if (isLiked) Icons.Filled.Favorite
+                                else Icons.Filled.FavoriteBorder,
+                                contentDescription = "Избранное",
+                                tint = if (isLiked) MaterialTheme.colorScheme.primary
+                                else LocalContentColor.current
+                            )
+                        }
                     }
                 }
             )
@@ -155,70 +174,6 @@ private fun ProductDetailsContent(product: Product, modifier: Modifier = Modifie
                 style = MaterialTheme.typography.titleMedium
             )
         }
-//        ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
-//            val (titleRef, brandRef, priceRef, ratingRef, stockRef, dividerRef) = createRefs()
-//
-//            Text(
-//                text = product.title,
-//                style = MaterialTheme.typography.headlineSmall,
-//                modifier = Modifier.constrainAs(titleRef) {
-//                    top.linkTo(parent.top)
-//                    start.linkTo(parent.start)
-//                    end.linkTo(parent.end)
-//                    width = Dimension.fillToConstraints
-//                }
-//            )
-//
-//            if (!product.brand.isNullOrBlank()) {
-//                Text(
-//                    text = product.brand,
-//                    style = MaterialTheme.typography.bodyMedium,
-//                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-//                    modifier = Modifier.constrainAs(brandRef) {
-//                        top.linkTo(titleRef.bottom, margin = 4.dp)
-//                        start.linkTo(parent.start)
-//                    }
-//                )
-//            }
-//
-//            Text(
-//                text = "$${product.price}",
-//                style = MaterialTheme.typography.titleLarge,
-//                color = MaterialTheme.colorScheme.primary,
-//                modifier = Modifier.constrainAs(priceRef) {
-//                    top.linkTo(brandRef.bottom, margin = 8.dp)
-//                    start.linkTo(parent.start)
-//                }
-//            )
-//
-//            Text(
-//                text = "★ ${product.rating}",
-//                style = MaterialTheme.typography.titleMedium,
-//                modifier = Modifier.constrainAs(ratingRef) {
-//                    baseline.linkTo(priceRef.baseline)
-//                    start.linkTo(priceRef.end, margin = 16.dp)
-//                }
-//            )
-//
-//            if (!product.availabilityStatus.isNullOrBlank()) {
-//                Text(
-//                    text = product.availabilityStatus,
-//                    style = MaterialTheme.typography.labelMedium,
-//                    modifier = Modifier.constrainAs(stockRef) {
-//                        baseline.linkTo(priceRef.baseline)
-//                        end.linkTo(parent.end)
-//                    }
-//                )
-//            }
-//
-//            HorizontalDivider(
-//                modifier = Modifier.constrainAs(dividerRef) {
-//                    top.linkTo(priceRef.bottom, margin = 12.dp)
-//                    start.linkTo(parent.start)
-//                    end.linkTo(parent.end)
-//                }
-//            )
-//        }
 
         Spacer(Modifier.height(16.dp))
 

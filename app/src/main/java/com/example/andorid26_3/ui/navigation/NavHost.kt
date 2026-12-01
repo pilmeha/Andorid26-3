@@ -13,6 +13,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -37,28 +40,37 @@ fun AppNavHost(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    var scrollToTopEvent by remember { mutableIntStateOf(0) }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
-                // Вкладка "Товары": подсвечиваем по ГРАФУ, не по листу
                 NavigationBarItem(
-                    selected = currentDestination?.hierarchy?.any { it.hasRoute<ProductsGraph>() } == true,
+                    selected = currentDestination?.hierarchy
+                        ?.any { it.hasRoute<ProductsGraph>() } == true,
                     onClick = {
-                        navController.navigate(ProductsGraph) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        val onProductsTab = currentDestination?.hierarchy
+                            ?.any { it.hasRoute<ProductsGraph>() } == true
+                        if (onProductsTab) {
+                            // Уже на вкладке — вернуться к списку и скролл вверх
+                            navController.popBackStack(ProductsRoute, inclusive = false)
+                            scrollToTopEvent++
+                        } else {
+                            navController.navigate(ProductsGraph) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     },
                     icon = { Icon(Icons.Default.ShoppingCart, contentDescription = null) },
                     label = { Text("Товары") }
                 )
-                // Вкладка "Избранное"
                 NavigationBarItem(
-                    selected = currentDestination?.hierarchy?.any { it.hasRoute<FavoritesGraph>() } == true,
+                    selected = currentDestination?.hierarchy
+                        ?.any { it.hasRoute<FavoritesGraph>() } == true,
                     onClick = {
                         navController.navigate(FavoritesGraph) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -77,18 +89,16 @@ fun AppNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = ProductsGraph, // стартовый ГРАФ, а не лист
+            startDestination = ProductsGraph,
             modifier = Modifier.padding(innerPadding)
         ) {
-            // --- ВКЛАДКА "ТОВАРЫ" ---
-            navigation<ProductsGraph>(startDestination = ProductsRoute) { // ← граф и лист теперь разные
+            navigation<ProductsGraph>(startDestination = ProductsRoute) {
                 composable<ProductsRoute> {
                     val viewModel: ProductsViewModel = viewModel()
                     ProductsScreen(
                         viewModel = viewModel,
-                        onProductClick = { id ->
-                            navController.navigate(ProductDetailsRoute(id))
-                        }
+                        scrollToTopEvent = scrollToTopEvent,
+                        onProductClick = { navController.navigate(ProductDetailsRoute(it)) }
                     )
                 }
                 composable<ProductDetailsRoute> { entry ->
@@ -103,10 +113,14 @@ fun AppNavHost(
                 }
             }
 
-            // --- ВКЛАДКА "ИЗБРАННОЕ" ---
-            navigation<FavoritesGraph>(startDestination = FavoritesRoute) { // ← тоже граф ≠ лист
+            navigation<FavoritesGraph>(startDestination = FavoritesRoute) {
                 composable<FavoritesRoute> {
-                    FavoritesScreen()
+                    FavoritesScreen(
+                        onProductClick = { id ->
+                            // ⚠️ Откроется в графе "Товары" — вкладка переключится на "Товары"
+                            navController.navigate(ProductDetailsRoute(id))
+                        }
+                    )
                 }
             }
         }

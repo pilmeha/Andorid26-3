@@ -4,6 +4,7 @@ package com.example.andorid26_3.ui.products
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.andorid26_3.data.model.Product
+import com.example.andorid26_3.data.repository.FavoritesRepository
 import com.example.andorid26_3.data.repository.ProductRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,7 +25,7 @@ class ProductsViewModel(
     private val pageSize = 15 // Размер страницы
 
     init {
-        loadProducts(isNewSearch = true)
+        loadPage(1)
     }
 
     fun onSearchQueryChange(query: String) {
@@ -32,73 +33,45 @@ class ProductsViewModel(
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(400) // Debounce
-            loadProducts(isNewSearch = true, query = query)
+            loadPage(1)
         }
     }
 
-    fun loadMore() {
-        val state = _uiState.value
-        // Не грузим, если уже грузимся, достигли конца или это поиск
-        if (state.isLoading || state.isLoadingMore || state.endReached) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
-            try {
-                val skip = state.products.size
-                val response = repository.getProducts(
-                    query = state.searchQuery,
-                    limit = pageSize,
-                    skip = skip
-                )
-                _uiState.update {
-                    it.copy(
-                        products = it.products + response.products,
-                        isLoadingMore = false,
-                        endReached = (it.products.size + response.products.size) >= response.total,
-                        totalProducts = response.total
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoadingMore = false, errorMessage = "Ошибка загрузки") }
-            }
-        }
-    }
-
-    fun toggleLike(productId: Int) {
-        _uiState.update { state ->
-            val newLikedIds = if (productId in state.likedProductIds) {
-                state.likedProductIds - productId
-            } else {
-                state.likedProductIds + productId
-            }
-            state.copy(likedProductIds = newLikedIds)
-        }
-    }
-
-    fun retry() {
-        loadProducts(isNewSearch = true, query = _uiState.value.searchQuery)
-    }
-
-    private fun loadProducts(isNewSearch: Boolean, query: String = "") {
+    fun loadPage(page: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                // При новом поиске сбрасываем список и загружаем первую страницу
-                val response = repository.getProducts(query = query, limit = pageSize, skip = 0)
+                val skip = (page -1) * pageSize
+                val response = repository.getProducts(
+                    query = _uiState.value.searchQuery,
+                    limit = pageSize,
+                    skip = skip
+                )
+
+                val pages = maxOf(1, (response.total + pageSize - 1) / pageSize)
                 _uiState.update {
                     it.copy(
                         products = response.products,
                         isLoading = false,
-                        endReached = response.products.size >= response.total,
-                        totalProducts = response.total,
-                        likedProductIds = it.likedProductIds // сохраняем лайки
+                        currentPage = page,
+                        totalPages = pages,
+                        totalProducts = response.total
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Не удалось загрузить товары.")
+                    it.copy(isLoading = false, errorMessage = "Не удалось загрузить товары")
                 }
             }
         }
     }
+
+    fun toggleLike(product: Product) {
+        FavoritesRepository.toggle(product)
+    }
+
+    fun retry() {
+        loadPage(_uiState.value.currentPage)
+    }
+
 }
