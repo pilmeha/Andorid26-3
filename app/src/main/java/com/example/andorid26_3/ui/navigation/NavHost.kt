@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,6 +24,8 @@ import com.example.andorid26_3.ui.details.DetailsViewModel
 import com.example.andorid26_3.ui.products.ProductsScreen
 import com.example.andorid26_3.ui.products.ProductsViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.navigation
+import com.example.andorid26_3.ui.favorites.FavoritesScreen
 
 @Composable
 fun AppNavHost(
@@ -34,6 +37,7 @@ fun AppNavHost(
     Scaffold(
         bottomBar = {
             NavigationBar {
+
                 NavigationBarItem(
                     selected = currentDestination?.hierarchy?.any { it.hasRoute<ProductsRoute>() } == true,
                     onClick = {
@@ -49,6 +53,20 @@ fun AppNavHost(
                     label = { Text("Товары") }
                 )
                 // Сюда позже добавишь второй лист
+                NavigationBarItem(
+                    selected = currentDestination?.hierarchy?.any { it.hasRoute<FavoritesRoute>() } == true,
+                    onClick = {
+                        navController.navigate(FavoritesRoute) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                    label = { Text("Избранное") }
+                )
             }
         },
         contentWindowInsets = WindowInsets.safeDrawing
@@ -58,24 +76,32 @@ fun AppNavHost(
             startDestination = ProductsRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable<ProductsRoute> {
-                val viewModel: ProductsViewModel = viewModel()
-                ProductsScreen(
-                    viewModel = viewModel,
-                    onProductClick = { id ->
-                        navController.navigate(ProductDetailsRoute(id))
-                    }
-                )
+            navigation<ProductsRoute>(startDestination = ProductsRoute) {
+                composable<ProductsRoute> {
+                    val viewModel: ProductsViewModel = viewModel()
+                    ProductsScreen(
+                        viewModel = viewModel,
+                        onProductClick = { id ->
+                            navController.navigate(ProductDetailsRoute(id))
+                        }
+                    )
+                }
+                composable<ProductDetailsRoute> { entry ->
+                    val route = entry.toRoute<ProductDetailsRoute>()
+                    val viewModel: DetailsViewModel = viewModel(
+                        factory = DetailsViewModel.factory(route.productId)
+                    )
+                    DetailsScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = { navController.navigateUp() }
+                    )
+                }
             }
-            composable<ProductDetailsRoute> { entry ->
-                val route = entry.toRoute<ProductDetailsRoute>()
-                val viewModel: DetailsViewModel = viewModel(
-                    factory = DetailsViewModel.factory(route.productId)
-                )
-                DetailsScreen(
-                    viewModel = viewModel,
-                    onNavigateBack = { navController.navigateUp() }
-                )
+
+            navigation<FavoritesRoute>(startDestination = FavoritesRoute) {
+                composable<FavoritesRoute> {
+                    FavoritesScreen()
+                }
             }
         }
     }
