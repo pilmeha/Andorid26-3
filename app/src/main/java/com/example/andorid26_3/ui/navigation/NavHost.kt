@@ -73,7 +73,7 @@ fun AppNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = ProductsRoute,
+            startDestination = ProductsGraph,
             modifier = Modifier.padding(innerPadding)
         ) {
             navigation<ProductsRoute>(startDestination = ProductsRoute) {

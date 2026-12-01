@@ -3,6 +3,9 @@ package com.example.andorid26_3.ui.navigation
 import kotlinx.serialization.Serializable
 
 @Serializable
+object ProductsGraph
+
+@Serializable
 object ProductsRoute
 
 @Serializable
