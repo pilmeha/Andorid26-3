@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,11 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.andorid26_3.data.model.Product
+import coil3.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +102,18 @@ private fun ProductDetailsContent(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        // --- Главное изображение ---
+        AsyncImage(
+            model = product.thumbnail,
+            contentDescription = product.title,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp), // Задаем фиксированную высоту
+            contentScale = ContentScale.Crop // Обрезаем края, чтобы заполнить область
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         ConstraintLayout(modifier = Modifier.fillMaxWidth()) {
             val (titleRef, brandRef, priceRef, ratingRef, stockRef, dividerRef) = createRefs()
 
@@ -176,6 +195,26 @@ private fun ProductDetailsContent(
         product.shippingInformation?.let { InfoRow("Доставка", it) }
         product.returnPolicy?.let { InfoRow("Возврат", it) }
         InfoRow("На складе", "${product.stock} шт.")
+
+        if (product.images.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text("Галерея", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(product.images) { imageUrl ->
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+        }
 
         if (product.reviews.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
