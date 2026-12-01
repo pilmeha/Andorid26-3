@@ -61,8 +61,6 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
-    implementation(libs.kotlinx.serialization.json) // уже должен быть
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.kotlinx.serialization)
-    implementation(libs.kotlinx.serialization.json) // уже должен быть
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 }
