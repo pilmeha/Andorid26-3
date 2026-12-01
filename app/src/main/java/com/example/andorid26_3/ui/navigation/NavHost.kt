@@ -76,7 +76,7 @@ fun AppNavHost(
             startDestination = ProductsGraph,
             modifier = Modifier.padding(innerPadding)
         ) {
-            navigation<ProductsRoute>(startDestination = ProductsRoute) {
+            navigation<ProductsGraph>(startDestination = ProductsRoute) {
                 composable<ProductsRoute> {
                     val viewModel: ProductsViewModel = viewModel()
                     ProductsScreen(
@@ -98,7 +98,7 @@ fun AppNavHost(
                 }
             }
 
-            navigation<FavoritesRoute>(startDestination = FavoritesRoute) {
+            navigation<FavoritesGraph>(startDestination = FavoritesRoute) {
                 composable<FavoritesRoute> {
                     FavoritesScreen()
                 }

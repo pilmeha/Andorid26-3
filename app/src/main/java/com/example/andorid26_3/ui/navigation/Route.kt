@@ -12,4 +12,7 @@ object ProductsRoute
 data class ProductDetailsRoute(val productId: Int)
 
 @Serializable
+object FavoritesGraph
+
+@Serializable
 object FavoritesRoute
