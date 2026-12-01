@@ -72,7 +72,10 @@ fun AppNavHost(
                 val viewModel: DetailsViewModel = viewModel(
                     factory = DetailsViewModel.factory(route.productId)
                 )
-                DetailsScreen(viewModel = viewModel)
+                DetailsScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.navigateUp() }
+                )
             }
         }
     }
