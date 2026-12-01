@@ -6,11 +6,16 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -18,14 +23,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import com.example.andorid26_3.ui.details.DetailsScreen
 import com.example.andorid26_3.ui.details.DetailsViewModel
+import com.example.andorid26_3.ui.favorites.FavoritesScreen
 import com.example.andorid26_3.ui.products.ProductsScreen
 import com.example.andorid26_3.ui.products.ProductsViewModel
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.navigation
-import com.example.andorid26_3.ui.favorites.FavoritesScreen
 
 @Composable
 fun AppNavHost(
@@ -37,11 +41,11 @@ fun AppNavHost(
     Scaffold(
         bottomBar = {
             NavigationBar {
-
+                // Вкладка "Товары": подсвечиваем по ГРАФУ, не по листу
                 NavigationBarItem(
-                    selected = currentDestination?.hierarchy?.any { it.hasRoute<ProductsRoute>() } == true,
+                    selected = currentDestination?.hierarchy?.any { it.hasRoute<ProductsGraph>() } == true,
                     onClick = {
-                        navController.navigate(ProductsRoute) {
+                        navController.navigate(ProductsGraph) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true
                             }
@@ -52,11 +56,11 @@ fun AppNavHost(
                     icon = { Icon(Icons.Default.ShoppingCart, contentDescription = null) },
                     label = { Text("Товары") }
                 )
-                // Сюда позже добавишь второй лист
+                // Вкладка "Избранное"
                 NavigationBarItem(
-                    selected = currentDestination?.hierarchy?.any { it.hasRoute<FavoritesRoute>() } == true,
+                    selected = currentDestination?.hierarchy?.any { it.hasRoute<FavoritesGraph>() } == true,
                     onClick = {
-                        navController.navigate(FavoritesRoute) {
+                        navController.navigate(FavoritesGraph) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true
                             }
@@ -73,10 +77,11 @@ fun AppNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = ProductsGraph,
+            startDestination = ProductsGraph, // стартовый ГРАФ, а не лист
             modifier = Modifier.padding(innerPadding)
         ) {
-            navigation<ProductsGraph>(startDestination = ProductsRoute) {
+            // --- ВКЛАДКА "ТОВАРЫ" ---
+            navigation<ProductsGraph>(startDestination = ProductsRoute) { // ← граф и лист теперь разные
                 composable<ProductsRoute> {
                     val viewModel: ProductsViewModel = viewModel()
                     ProductsScreen(
@@ -98,7 +103,8 @@ fun AppNavHost(
                 }
             }
 
-            navigation<FavoritesGraph>(startDestination = FavoritesRoute) {
+            // --- ВКЛАДКА "ИЗБРАННОЕ" ---
+            navigation<FavoritesGraph>(startDestination = FavoritesRoute) { // ← тоже граф ≠ лист
                 composable<FavoritesRoute> {
                     FavoritesScreen()
                 }
